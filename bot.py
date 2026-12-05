@@ -99,7 +99,17 @@ def main() -> None:
         print("TELEGRAM_BOT_TOKEN is missing from .env")
         return
 
-    app = Application.builder().token(config.TELEGRAM_BOT_TOKEN).build()
+    # Longer timeouts so a slow connection doesn't crash the bot
+    app = (
+        Application.builder()
+        .token(config.TELEGRAM_BOT_TOKEN)
+        .connect_timeout(30)
+        .read_timeout(30)
+        .write_timeout(30)
+        .get_updates_connect_timeout(30)
+        .get_updates_read_timeout(30)
+        .build()
+    )
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("reset", reset))
     app.add_handler(CommandHandler("reload", reload))
@@ -107,7 +117,8 @@ def main() -> None:
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
 
     print("Bot is running... (Ctrl+C to stop)")
-    app.run_polling()
+    # Retry startup a few times if Telegram can't be reached
+    app.run_polling(bootstrap_retries=5)
 
 
 if __name__ == "__main__":
